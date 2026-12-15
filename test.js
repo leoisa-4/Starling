@@ -3,10 +3,15 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
 const dir=fs.mkdtempSync(path.join(__dirname,'.test-'))
+const zip=process.argv.includes('--zip')
+if(zip){
+  const archive=path.resolve('dist','Starling-Windows-'+process.arch+'.zip')
+  require('node:child_process').execFileSync('tar.exe',['-xf',archive,'-C',dir])
+}
 let app
 const errors=[]
 async function open(){
-  const launch=process.argv.includes('--built') ? {executablePath:path.resolve('dist/Starling/Starling.exe')} : {args:['.']}
+  const launch=zip||process.argv.includes('--built') ? {executablePath:path.resolve(zip?dir:'dist','Starling/Starling.exe')} : {args:['.']}
   app=await _electron.launch({...launch,env:{...process.env,STARLING_TEST_DIR:dir}})
   const p=await app.firstWindow()
   p.on('pageerror',err=>errors.push(err))
@@ -181,9 +186,3 @@ async function run(){
   console.log('Passed. Preview in '+dir)
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await app?.close()})
-
-
-
-
-
-

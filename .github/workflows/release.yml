@@ -1,0 +1,42 @@
+name: Windows release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/release-version']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check release version
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -ne (Get-Content .github/release-version -Raw).Trim()) { throw "Release version mismatch" }
+          "TAG=v$version" >> $env:GITHUB_ENV
+      - run: npm ci
+      - run: npm run zip
+      - name: Verify executable and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $archive = "dist/Starling-Windows-x64.zip"
+          tar.exe -xf $archive -C dist
+          if ($LASTEXITCODE -ne 0) { throw "Failed to extract ZIP" }
+          $exe = Get-Item dist/Starling/Starling.exe
+          if ($exe.VersionInfo.ProductName -ne "Starling") { throw "Unexpected executable" }
+          $hash = (Get-FileHash $archive).Hash
+          $notes = "Download Starling-Windows-x64.zip, choose Extract All, then open Starling/Starling.exe. Keep the folder together. No Node.js or installer required. This build is unsigned.`n`nRight-click for tools. Double-click to write. Press Tab for the toolbar.`n`nSHA-256: $hash"
+          gh release create $env:TAG $archive --target $env:GITHUB_SHA --title "Starling $env:TAG" --notes $notes

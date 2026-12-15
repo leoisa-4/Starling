@@ -1,6 +1,35 @@
+<img src="starling.svg" width="72" alt="">
+
 # Starling
 
-Launch `dist\Starling\Starling.exe` on Windows. Keep the folder together. Starling saves one local canvas in the Electron user data directory under `sketch.json`. Renaming the sketch changes its title in place. Undo history lasts for the current session.
+A minimalist infinite sketchbook for thinking visually. Draw, write, and arrange ideas on one canvas that saves locally.
+
+## Download for Windows
+
+[Download Starling for Windows x64](https://github.com/leoisa-4/Starling/releases/latest/download/Starling-Windows-x64.zip) · [All releases](https://github.com/leoisa-4/Starling/releases)
+
+1. Download **Starling-Windows-x64.zip** from the release assets. GitHub’s “Source code” archives contain the developer files.
+2. Right-click the ZIP and choose **Extract All**.
+3. Open the extracted **Starling** folder and double-click **Starling.exe**. Keep the whole folder together.
+
+No installer, Node.js or terminal is required. The Windows build is unsigned, so Windows may display an unknown publisher warning.
+
+## Run from source
+
+Install [Node.js 24](https://nodejs.org/) and [Git](https://git-scm.com/), then run
+
+```bash
+git clone https://github.com/leoisa-4/Starling.git
+cd Starling
+npm ci
+npm start
+```
+
+The first launch or build needs internet access to download Electron.
+
+## Using Starling
+
+Starling saves one local canvas in the Electron user data directory under `sketch.json`. Renaming the sketch changes its title in place. Undo history lasts for the current session.
 
 - The canvas opens with controls hidden. Right-click for tools, colors, brush settings, undo, redo and fit. Use **More** in the center for zoom, selection actions, export, the toolbar and shortcuts.
 - Draw with B. Brush settings let you keep new stroke widths and new text sizes consistent on screen independently. Turn either off for consistent sizing in canvas units. Existing objects always zoom with the drawing.
@@ -15,6 +44,18 @@ Launch `dist\Starling\Starling.exe` on Windows. Keep the folder together. Starli
 - Ctrl+Z undoes and Ctrl+Shift+Z redoes. Tab hides or restores controls.
 - Open the sketch title menu to export an SVG with embedded handwriting font and a plain dark background. The sky is a viewport decoration.
 
-## Development
+## Build and test
 
-Use Node.js 24 and run `npm ci`, then `npm start`. Run `npm test` for the Electron interaction test in an isolated profile. On Windows, `npm run build` creates the unpacked app. Run `npm test -- --built` to test that copy.
+On Windows, run these commands after `npm ci`. You can build before starting the app.
+
+| Command | Result |
+| --- | --- |
+| `npm run build` | Creates the unpacked app in `dist/Starling`. |
+| `npm run zip` | Packages a fresh copy for the current Windows architecture in `dist`. |
+| `npm test` | Runs the interaction tests against the source in an isolated profile. |
+| `npm test -- --built` | Tests the unpacked build. |
+| `npm run test:zip` | Extracts the ZIP into a temporary test profile and tests that copy. |
+
+## License
+
+[ISC](LICENSE). The Windows distribution includes the separate notices for Electron, Chromium, fonts and icons.

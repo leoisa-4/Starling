@@ -41,8 +41,12 @@ else {
     } catch { event.returnValue = false }
   })
   function open() {
+    const icon=app.isPackaged ? path.join(__dirname,'starling.png') :
+      require('electron').nativeImage.createFromBuffer(
+        new (require('@resvg/resvg-js').Resvg)(fs.readFileSync(path.join(__dirname,'starling.svg'))).render().asPng()
+      )
     win = new BrowserWindow({
-      width: 1360, height: 860, minWidth: 720, minHeight: 480,
+      icon, width: 1360, height: 860, minWidth: 720, minHeight: 480,
       backgroundColor:'#0e1327', titleBarStyle:'hidden',
       titleBarOverlay:{color:'#00000000', symbolColor:'#e4e6ff', height:44},
       webPreferences:{preload:path.join(__dirname,'preload.js'), sandbox:true, contextIsolation:true}
@@ -55,6 +59,7 @@ else {
     win.on('closed', () => { win = null })
   }
   app.whenReady().then(() => {
+    if(process.platform==='win32') app.setAppUserModelId('leoisa-4.Starling')
     Menu.setApplicationMenu(null)
     open()
     app.on('activate', () => { if (!win) open() })
