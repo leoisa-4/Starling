@@ -1,0 +1,63 @@
+const {app, BrowserWindow, ipcMain, Menu, dialog, clipboard} = require('electron')
+const path = require('node:path')
+const fs = require('node:fs')
+
+if (process.env.STARLING_TEST_DIR) app.setPath('userData', process.env.STARLING_TEST_DIR)
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  let win
+  app.on('second-instance', () => {
+    if (win?.isMinimized()) win.restore()
+    win?.focus()
+  })
+  const file = path.join(app.getPath('userData'), 'sketch.json')
+  ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()))
+  ipcMain.handle('paste-image', () => {
+    const image=clipboard.readImage()
+    return image.isEmpty() ? null : image.toDataURL()
+  })
+  ipcMain.handle('export', async (event, name, svg) => {
+    const target=process.env.STARLING_TEST_DIR
+      ? path.join(app.getPath('userData'),'export.svg')
+      : (await dialog.showSaveDialog(win, {
+          defaultPath:name.replace(/[^\p{L}\p{N} _-]/gu,'_')+'.svg',
+          filters:[{name:'SVG drawing',extensions:['svg']}]
+        })).filePath
+    if(!target) return
+    try {
+      await fs.promises.writeFile(target,svg)
+    } catch (err) { dialog.showErrorBox('Export failed',err.message) }
+  })
+  ipcMain.on('read', event => {
+    try {
+      event.returnValue = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null
+    } catch { event.returnValue = {error:true} }
+  })
+  ipcMain.on('save', (event, data) => {
+    try {
+      fs.writeFileSync(file + '.tmp', data, {flush:true})
+      fs.renameSync(file + '.tmp', file)
+      event.returnValue = true
+    } catch { event.returnValue = false }
+  })
+  function open() {
+    win = new BrowserWindow({
+      width: 1360, height: 860, minWidth: 720, minHeight: 480,
+      backgroundColor:'#0e1327', titleBarStyle:'hidden',
+      titleBarOverlay:{color:'#00000000', symbolColor:'#e4e6ff', height:44},
+      webPreferences:{preload:path.join(__dirname,'preload.js'), sandbox:true, contextIsolation:true}
+    })
+    win.webContents.setWindowOpenHandler(() => ({action:'deny'}))
+    for (const event of ['enter-full-screen','leave-full-screen'])
+      win.on(event,()=>win.webContents.send('fullscreen-state',win.isFullScreen()))
+    win.webContents.on('will-navigate', e => e.preventDefault())
+    win.loadFile('index.html')
+    win.on('closed', () => { win = null })
+  }
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(null)
+    open()
+    app.on('activate', () => { if (!win) open() })
+  })
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
+}

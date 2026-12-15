@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>Starling</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body class="quiet">
+<canvas id="stars"></canvas>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg"><g id="world"></g><rect id="bounds" hidden/></svg>
+<textarea hidden id="editor" spellcheck="false" wrap="off" aria-label="Write a note"></textarea>
+<div id="drag"></div>
+<div id="handles" hidden>
+  <button id="rotate" data-icon="rotate-cw" title="Rotate · Shift to snap"></button>
+  <button class="corner nw" title="Resize"></button><button class="corner ne" title="Resize"></button>
+  <button class="corner sw" title="Resize"></button><button class="corner se" title="Resize"></button>
+  <div id="columns" class="stepper">
+    <button id="addCol" title="Add column" data-icon="plus"></button>
+    <button id="delCol" title="Remove last column" data-icon="minus"></button>
+  </div>
+  <div id="rows" class="stepper">
+    <button id="addRow" title="Add row" data-icon="plus"></button>
+    <button id="delRow" title="Remove last row" data-icon="minus"></button>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<header class="glass">
+<button id="menu" title="Sketch menu">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="#c6bcff" aria-hidden="true">
+<path d="M15 2C16.6 12 18 13.4 28 15C18 16.6 16.6 18 15 28C13.4 18 12 16.6 2 15C12 13.4 13.4 12 15 2Z"/>
+<path d="M25 1L26 5L30 6L26 7L25 11L24 7L20 6L24 5ZM6 21L7 24L10 25L7 26L6 29L5 26L2 25L5 24Z" fill="#faf6ff"/>
+</svg><span id="name"></span><i data-icon="chevron-down"></i></button>
+</header>
+<div id="history" class="glass">
+<button id="undo" data-icon="undo-2" title="Undo (Ctrl+Z)"></button>
+<button id="redo" data-icon="redo-2" title="Redo (Ctrl+Shift+Z)"></button>
+</div>
+<nav class="glass" aria-label="Drawing tools">
+<button data-tool="select" data-icon="mouse-pointer-2" title="Select and move (V)"></button>
+<button data-tool="hand" data-icon="hand" title="Pan (H or Space)"></button>
+<hr>
+<button data-tool="pen" data-icon="pencil" title="Brush (B)"></button>
+<button data-tool="text" data-icon="type" title="Text (T)"></button>
+<button data-tool="erase" data-icon="eraser" title="Erase stroke (E)"></button>
+<hr>
+<button id="color" title="Ink color"><b></b></button>
+<button id="brush" title="Brush settings"><span id="sample"></span><i data-icon="chevron-down"></i></button>
+</nav>
+<div class="glass" id="zoom">
+<button id="minus" data-icon="minus" title="Zoom out"></button>
+<button id="percent" title="Reset zoom (Ctrl+0)"></button>
+<button id="plus" data-icon="plus" title="Zoom in"></button>
+<hr><button id="fit" data-icon="scan" title="Fit drawing (F)"></button>
+</div>
+<button id="hint" title="Shortcuts"><i data-icon="mouse-right"></i>Right-click for tools</button>
+<section hidden id="options" class="glass panel">
+<label>Sketch name<input id="rename" maxlength="60"></label>
+<div id="viewTools">
+<button data-action="minus" data-icon="minus" title="Zoom out"></button>
+<button data-action="percent" title="Reset zoom"></button>
+<button data-action="plus" data-icon="plus" title="Zoom in"></button>
+<button data-action="fit" data-icon="scan" title="Fit drawing"></button>
+</div>
+<div id="selectionTools">
+<button id="all" data-icon="square-dashed" title="Select all"></button>
+<button id="group" data-icon="group" title="Group"></button>
+<button id="ungroup" data-icon="ungroup" title="Ungroup"></button>
+<button id="remove" data-icon="trash-2" title="Delete selection"></button>
+</div>
+<button id="paste" data-icon="clipboard-paste">Paste screenshot <small>Ctrl+V</small></button>
+<button id="export" data-icon="download">Export drawing as SVG</button>
+<button id="fullscreen" data-icon="expand"><span>Full screen</span><small>F11</small></button>
+<button id="focusMode" data-icon="maximize"><span>Show controls</span><small>Tab</small></button>
+<button id="help" data-icon="keyboard">Shortcuts</button>
+</section>
+<section hidden id="palette" class="glass panel">
+<strong>Ink color</strong><div id="colors"></div>
+<label>Custom color<input type="color" id="custom"></label>
+</section>
+<section hidden id="settings" class="glass panel">
+<label>Stroke width<output id="widthValue"></output></label>
+<input aria-label="Stroke width" type="range" min="1" max="24" id="width">
+<label>Smoothing<output id="smoothValue"></output></label>
+<input aria-label="Smoothing" type="range" min="0" max="100" id="smooth">
+<label>Keep width on screen<input type="checkbox" id="screenWidth"></label>
+<p id="widthHint"></p>
+<label>Keep text size on screen<input type="checkbox" id="screenText"></label>
+</section>
+<section hidden id="radial" class="glass panel">
+<button id="more" title="Sketch menu" data-icon="ellipsis"><span>More</span></button>
+</section>
+<section hidden id="guide" class="glass panel">
+<strong>Sketchbook shortcuts</strong>
+<p>Write or edit a note <small>Double-click</small></p>
+<p>Brush · Text · Erase <small>B · T · E</small></p>
+<p>Paste screenshot <small>Ctrl + V</small></p>
+<p>Resize · Rotate <small>Drag handles</small></p>
+<p>Full screen <small>F11</small></p>
+<p>Select or drag a box <small>V</small></p>
+<p>Add to selection <small>Shift + click</small></p>
+<p>Group / Ungroup <small>Ctrl + G / Shift + G</small></p>
+<p>Remove selection <small>Delete</small></p>
+<p>Pan <small>Space + drag</small></p>
+<p>Zoom <small>Scroll</small></p>
+<p>Fit drawing <small>F</small></p>
+<p>Toggle controls <small>Tab</small></p>
+<p>Finish typing <small>Ctrl + Enter</small></p>
+</section>
+<div id="warning" hidden>Unable to save. Export your drawing before closing.</div>
+</body></html>
