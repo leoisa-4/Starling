@@ -1,4 +1,4 @@
-const {app, BrowserWindow, ipcMain, Menu, dialog, clipboard} = require('electron')
+const {app, BrowserWindow, ipcMain, Menu, dialog, clipboard, ClipboardItem} = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 
@@ -12,13 +12,36 @@ else {
   })
   const library=require('./library')(app.getPath('userData'))
   ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()))
-  ipcMain.handle('clipboard', (_,plain) => {
-    const text=clipboard.readText()
-    const html=plain&&text?'':clipboard.readHTML()
+  const selectionType='web application/x-starling-selection-v1'
+  ipcMain.handle('copy', async (_, {items,text,image}) => {
+    const formats={[selectionType]:JSON.stringify(items)}
+    if(text) formats['text/plain']=text
+    if(image) formats['image/png']=new Blob([Buffer.from(image,'base64')],{type:'image/png'})
+    await clipboard.write([new ClipboardItem(formats)])
+  })
+  ipcMain.handle('clipboard', async (_,plain) => {
+    const items=await clipboard.read()
+    async function read(type){
+      const item=items.find(entry=>entry.types.includes(type))
+      return item?.getType(type)
+    }
+    if(!plain){
+      const selection=await read(selectionType)
+      if(selection){
+        try {
+          const objects=require('./library').validateItems(JSON.parse(await selection.text()))
+          if(objects.length) return {objects}
+        } catch { /* Fall back to the public formats for invalid selections. */ }
+      }
+    }
+    const text=await (await read('text/plain'))?.text() || ''
+    const html=plain&&text?'':await (await read('text/html'))?.text() || ''
     // Spreadsheet apps often include a bitmap of the same range.
     if(plain||/<table[\s>]/i.test(html)||text.includes('\t')) return {text,html}
-    const image=clipboard.readImage()
-    return {text,html,image:image.isEmpty()?null:image.toDataURL()}
+    const image=await read('image/png')
+    if(!image) return {text,html}
+    const png=Buffer.from(await image.arrayBuffer())
+    return {text,html,image:'data:image/png;base64,'+png.toString('base64')}
   })
   ipcMain.handle('export', async (event, name, svg) => {
     const target=process.env.STARLING_TEST_DIR

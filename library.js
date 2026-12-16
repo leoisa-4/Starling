@@ -139,3 +139,5 @@ module.exports=function library(home){
       fs.copyFileSync(file(id),target)
     }}
 }
+
+module.exports.validateItems=items=>validate({...blank(),items}).items

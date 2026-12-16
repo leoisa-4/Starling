@@ -26,6 +26,86 @@ async function open(){
   await p.waitForTimeout(250)
   return p
 }
+async function clipboardChecks(p,radial){
+  const k=p.keyboard,items=p.locator('#world > g')
+  const png=await p.evaluate(()=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=240
+    canvas.height=140
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#ffae44'
+    ctx.fillRect(0,0,240,140)
+    return canvas.toDataURL()
+  })
+  // Only write to the system clipboard on a disposable GitHub runner.
+  await app.evaluate(({clipboard})=>{
+    if(process.env.GITHUB_ACTIONS==='true') return
+    if(typeof clipboard.read!=='function'||typeof clipboard.write!=='function') throw Error('Missing clipboard API')
+    let contents=[]
+    clipboard.write=async items=>{contents=items}
+    clipboard.read=async()=>contents
+  })
+  const copied=(text='',html='',image='')=>app.evaluate(async ({clipboard,ClipboardItem},data)=>{
+    const formats={}
+    if(data.text) formats['text/plain']=data.text
+    if(data.html) formats['text/html']=data.html
+    if(data.image) formats['image/png']=new Blob([Buffer.from(data.image.split(',')[1],'base64')],{type:'image/png'})
+    const items=[new ClipboardItem(formats)]
+    await clipboard.write(items)
+  },{text,html,image})
+  const paste=async(key='Control+v')=>{
+    const before=await items.count()
+    if(key==='menu'){await radial('#more');await p.click('#paste')}
+    else await k.press(key)
+    await p.waitForFunction(n=>document.querySelectorAll('#world > g').length===n+1,before,{timeout:3000})
+    return p.evaluate(()=>state.items.at(-1))
+  }
+  await copied('Two lines\r\nof notes')
+  assert.equal((await paste()).text,'Two lines\nof notes')
+  await k.press('Control+c')
+  await p.waitForFunction(()=>!copying)
+  const note=await app.evaluate(async ({clipboard})=>{
+    const [item]=await clipboard.read()
+    return (await item.getType('text/plain')).text()
+  })
+  assert.equal(note.replaceAll('\r',''),'Two lines\nof notes')
+  await k.press('Control+z')
+  await copied('Task\tHours\r\n"Day\none"\t3\r\n')
+  assert.deepEqual((await paste()).cells,[['Task','Hours'],['Day\none','3']])
+  await items.last().locator('[data-row="1"][data-col="1"] rect').dblclick()
+  await p.evaluate(()=>{
+    const data=new DataTransfer()
+    data.setData('text/plain','4\t5\n6\t7')
+    document.querySelector('#editor').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
+  })
+  assert.deepEqual(await p.evaluate(()=>state.items.at(-1).cells),[['Task','Hours',''],['Day\none','4','5'],['','6','7']])
+  await k.press('Control+z')
+  await k.press('Control+z')
+  await copied('Spreadsheet','<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>',png)
+  assert.deepEqual((await paste('menu')).cells,[['A','B'],['1','2']])
+  await k.press('Control+z')
+  await copied('A\tB\n1\t2')
+  const literal=await paste('Control+Shift+v')
+  assert.equal(literal.text,'A\tB\n1\t2')
+  assert.equal(literal.cells,undefined)
+  await k.press('Control+z')
+  await copied('','',png)
+  await k.press('Control+v')
+  await p.waitForSelector('#world image',{timeout:3000})
+  const source=await p.evaluate(()=>state.items.at(-1))
+  await radial('#more')
+  await p.click('#copy')
+  const duplicate=await paste()
+  assert.notEqual(duplicate.id,source.id)
+  assert.equal(duplicate.image,source.image)
+  assert.ok(await app.evaluate(async ({clipboard})=>{
+    const [item]=await clipboard.read()
+    return (await item.getType('image/png')).size>0
+  }))
+  await k.press('Control+z')
+  await items.last().locator('image').click()
+}
+
 async function run(){
   const p=await open()
   assert.equal(await p.textContent('#name'),'Existing sketch')
@@ -43,6 +123,34 @@ async function run(){
   const origin=el=>el.evaluate(n=>{const m=n.getScreenCTM();return {x:m.e,y:m.f}})
   const drag=async(a,b,c,d)=>{
     await m.move(a,b); await m.down(); await m.move(c,d,{steps:20}); await m.up()
+  }
+  const radial=async selector=>{
+    await m.click(400,270,{button:'right'})
+    await p.locator('#radial '+selector).click()
+  }
+  if(process.argv.includes('--clipboard-only')){
+    await clipboardChecks(p,radial)
+    await app.evaluate(async ({clipboard,ClipboardItem})=>{
+      await clipboard.write([new ClipboardItem({'text/plain':'Grouped note'})])
+    })
+    await k.press('Control+v')
+    await p.waitForFunction(()=>state.items.length===2)
+    await k.press('Control+a')
+    await k.press('Control+g')
+    await k.press('Control+c')
+    await k.press('Control+v')
+    await p.waitForFunction(()=>state.items.length===4)
+    const [image,note,imageCopy,noteCopy]=await p.evaluate(()=>state.items)
+    assert.ok(imageCopy.group)
+    assert.equal(imageCopy.group,noteCopy.group)
+    assert.notEqual(imageCopy.group,image.group)
+    assert.equal(noteCopy.text,note.text)
+    assert.equal(imageCopy.image,image.image)
+    await k.press('Control+z')
+    assert.equal(await items.count(),2)
+    assert.deepEqual(errors,[])
+    console.log('Clipboard checks passed')
+    return
   }
   await p.screenshot({path:path.join(dir,'start.png')})
   assert.equal(await p.locator('nav').isVisible(),false)
@@ -84,10 +192,6 @@ async function run(){
   assert.deepEqual(await p.evaluate(()=>point(305,315)),anchor)
   assert.equal(await items.count(),0)
   await k.press('Control+0')
-  const radial=async selector=>{
-    await m.click(400,270,{button:'right'})
-    await p.locator('#radial '+selector).click()
-  }
   await radial('#more')
   await p.click('[data-action=plus]')
   assert.ok(await difference()>.15)
@@ -174,51 +278,7 @@ async function run(){
     await k.press('Control+z')
   }
   await k.press('Control+0')
-  const png=await p.evaluate(()=>{
-    const canvas=document.createElement('canvas')
-    canvas.width=240
-    canvas.height=140
-    const ctx=canvas.getContext('2d')
-    ctx.fillStyle='#ffae44'
-    ctx.fillRect(0,0,240,140)
-    return canvas.toDataURL()
-  })
-  // Supply clipboard formats inside this Electron process without touching Windows clipboard data.
-  const copied=(text='',html='',image='')=>app.evaluate(({clipboard,nativeImage},data)=>{
-    clipboard.readText=()=>data.text
-    clipboard.readHTML=()=>data.html
-    clipboard.readImage=()=>data.image?nativeImage.createFromDataURL(data.image):nativeImage.createEmpty()
-  },{text,html,image})
-  const paste=async(key='Control+v')=>{
-    const before=await items.count()
-    await k.press(key)
-    await p.waitForFunction(n=>document.querySelectorAll('#world > g').length===n+1,before,{timeout:3000})
-    return p.evaluate(()=>state.items.at(-1))
-  }
-  await copied('Two lines\r\nof notes')
-  assert.equal((await paste()).text,'Two lines\nof notes')
-  await k.press('Control+z')
-  await copied('Task\tHours\r\n"Day\none"\t3\r\n')
-  assert.deepEqual((await paste()).cells,[['Task','Hours'],['Day\none','3']])
-  await items.last().locator('[data-row="1"][data-col="1"] rect').dblclick()
-  await p.evaluate(()=>{
-    const data=new DataTransfer()
-    data.setData('text/plain','4\t5\n6\t7')
-    document.querySelector('#editor').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
-  })
-  assert.deepEqual(await p.evaluate(()=>state.items.at(-1).cells),[['Task','Hours',''],['Day\none','4','5'],['','6','7']])
-  await k.press('Control+z')
-  await k.press('Control+z')
-  await copied('A\tB\n1\t2','<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>',png)
-  assert.deepEqual((await paste()).cells,[['A','B'],['1','2']])
-  await k.press('Control+z')
-  const literal=await paste('Control+Shift+v')
-  assert.equal(literal.text,'A\tB\n1\t2')
-  assert.equal(literal.cells,undefined)
-  await k.press('Control+z')
-  await copied('','',png)
-  await k.press('Control+v')
-  await p.waitForSelector('#world image',{timeout:3000})
+  await clipboardChecks(p,radial)
   const handle=async id=>{
     const rect=await p.locator(id).boundingBox()
     return [rect.x+rect.width/2,rect.y+rect.height/2]

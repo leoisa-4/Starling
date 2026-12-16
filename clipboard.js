@@ -1,5 +1,71 @@
 'use strict'
 
+function selectionText(items){
+  return items.filter(i=>i.text!==undefined).map(i=>{
+    if(!i.cells) return i.text
+    return i.cells.map(row=>row.map(value=>/["\t\r\n]/.test(value)
+      ? '"'+value.replaceAll('"','""')+'"' : value).join('\t')).join('\n')
+  }).join('\n')
+}
+
+async function selectionPng(output,b){
+  const pad=Math.max(b.width,b.height)*.02||1
+  const w=b.width+2*pad,h=b.height+2*pad
+  const scale=Math.min(4096/Math.max(w,h),Math.max(1,cam.z))
+  const canvas=document.createElement('canvas')
+  canvas.width=Math.ceil(w*scale)
+  canvas.height=Math.ceil(h*scale)
+  output.setAttribute('viewBox',[b.x-pad,b.y-pad,w,h].join(' '))
+  output.setAttribute('width',canvas.width)
+  output.setAttribute('height',canvas.height)
+  await embedFont(output)
+  const img=new Image()
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(output))
+  await img.decode()
+  canvas.getContext('2d').drawImage(img,0,0)
+  return canvas.toDataURL().split(',')[1]
+}
+
+let copying
+async function writeSelection(items){
+  // Measure only the selection, in canvas units, before any asynchronous work.
+  const output=document.createElementNS(stage.namespaceURI,'svg')
+  const layer=svg('g',{},output)
+  for(const item of items) draw(item,layer)
+  stage.append(output)
+  let b
+  try { b=drawingBounds(layer,items) } finally { output.remove() }
+  const x=origin.x+b.x+b.width/2,y=origin.y+b.y+b.height/2
+  const objects=items.map(i=>({...i,x:i.x-x,y:i.y-y}))
+  const image=items.some(i=>i.text===undefined)?await selectionPng(output,b):null
+  await window.book.copy({items:objects,text:selectionText(items),image})
+}
+
+function copySelection(){
+  closePanels()
+  if(copying||gesture||writing) return
+  const items=state.items.filter(i=>selected.has(i.id))
+  if(!items.length) return toast('Select something to copy first')
+  copying=writeSelection(items).then(()=>toast('Copied')).catch(()=>toast('Could not copy selection'))
+    .finally(()=>{copying=null})
+}
+$('copy').onclick=copySelection
+
+function pasteObjects(objects){
+  const groups=new Map()
+  const copies=objects.map(i=>{
+    const item={...i,id:uid(),x:cam.x+i.x,y:cam.y+i.y}
+    if(i.group){
+      if(!groups.has(i.group)) groups.set(i.group,uid())
+      item.group=groups.get(i.group)
+    }
+    return item
+  })
+  choose('select')
+  selected=new Set(copies.map(i=>i.id))
+  replace([...state.items,...copies])
+}
+
 // Limit expansion from merged cells and keep large sheets from freezing the SVG canvas.
 const maxPasteCells=5000
 function checkArea(rows,cols){
@@ -93,6 +159,7 @@ function pasteNote(text,cells){
   replace([...state.items,item])
 }
 function pasteContent(data,plain=false){
+  if(data.objects) return pasteObjects(data.objects)
   const parsed=plain&&data.text?{}:htmlContent(data.html)
   const text=(data.text||parsed.text||'').replace(/\r\n?/g,'\n')
   const cells=plain?null:parsed.cells||tabularText(text)
@@ -108,6 +175,7 @@ async function pasteClipboard(plain=false){
   const id=activeId
   closePanels()
   try {
+    if(copying) await copying
     const data=await window.book.clipboard(plain)
     if(id===activeId&&!gesture&&!writing&&!$('library').open) pasteContent(data,plain)
   } catch(error){pasteError(error)}

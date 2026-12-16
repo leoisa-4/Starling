@@ -28,6 +28,7 @@ jobs:
           "TAG=v$version" >> $env:GITHUB_ENV
       - run: npm ci
       - run: npm run zip
+      - run: npm run test:zip -- --clipboard-only
       - name: Verify executable and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,5 +39,5 @@ jobs:
           $exe = Get-Item dist/Starling/Starling.exe
           if ($exe.VersionInfo.ProductName -ne "Starling") { throw "Unexpected executable" }
           $hash = (Get-FileHash $archive).Hash
-          $notes = "Download Starling-Windows-x64.zip, choose Extract All, then open Starling/Starling.exe. Keep the folder together. No Node.js or installer required. This build is unsigned.`n`nCtrl+V now detects images, editable text, spreadsheet ranges and HTML tables. Paste a range into a table to fill cells, or press Ctrl+Shift+V on the canvas to paste plain text.`n`nSHA-256: $hash"
+          $notes = "Download Starling-Windows-x64.zip, choose Extract All, then open Starling/Starling.exe. Keep the folder together. No Node.js or installer required. This build is unsigned.`n`nCtrl+C copies selected objects, notes and tables. Paste back into Starling to keep objects editable, or paste into other apps as images or text. Fixed Paste from clipboard and Ctrl+V for screenshots, editable text, spreadsheet ranges and HTML tables. Paste a range into a table to fill cells, or press Ctrl+Shift+V on the canvas to paste plain text.`n`nSHA-256: $hash"
           gh release create $env:TAG $archive --target $env:GITHUB_SHA --title "Starling $env:TAG" --notes $notes

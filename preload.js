@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('book', {
   transfer: (op,id) => ipcRenderer.invoke('transfer',op,id),
   fullscreen: () => ipcRenderer.send('fullscreen'),
   onFullscreen: callback => ipcRenderer.on('fullscreen-state',(_,value)=>callback(value)),
+  copy: data => ipcRenderer.invoke('copy',data),
   clipboard: plain => ipcRenderer.invoke('clipboard',plain),
   export: (name, svg) => ipcRenderer.invoke('export',name,svg),
 })

@@ -148,10 +148,10 @@ function fit() {
   cam.y=origin.y+b.y+b.height/2
   zoom(Math.min(1024,(innerWidth-180)/b.width,(innerHeight-240)/b.height))
 }
-function drawingBounds(){
-  const b=world.getBBox()
+function drawingBounds(layer=world,items=state.items){
+  const b=layer.getBBox()
   // SVG getBBox excludes stroke thickness, which can span many canvas units.
-  const edge=state.items.reduce((max,i)=>i.points?Math.max(max,i.width*(i.scale||1)/2):max,0)
+  const edge=items.reduce((max,i)=>i.points?Math.max(max,i.width*(i.scale||1)/2):max,0)
   return {x:b.x-edge,y:b.y-edge,width:b.width+2*edge,height:b.height+2*edge}
 }
 function svg(tag,attrs,parent) {
@@ -674,6 +674,7 @@ $('menu').onclick=(e,x=20,y=74)=>{
   $('rename').value=state.name
   $('group').disabled=selected.size<2
   $('ungroup').disabled=!state.items.some(i=>selected.has(i.id)&&i.group)
+  $('copy').disabled=!selected.size
   $('remove').disabled=!selected.size
   $('focusMode').querySelector('span').textContent=document.body.classList.contains('quiet')?'Show controls':'Hide controls'
   popup('options',x,y)
@@ -780,6 +781,14 @@ ring.forEach((source,index)=>{
   $('radial').append(button)
 })
 
+async function embedFont(output){
+  if(output.querySelector('text')){
+    const font=await fetch('node_modules/@fontsource/caveat/files/caveat-latin-500-normal.woff2')
+    const bytes=new Uint8Array(await font.arrayBuffer())
+    svg('style',{},output).textContent='@font-face{font-family:Caveat;src:url(data:font/woff2;base64,'+btoa(String.fromCharCode(...bytes))+')}'
+  }
+}
+
 $('export').onclick=async()=>{
   closePanels()
   const output=stage.cloneNode(true)
@@ -792,11 +801,7 @@ $('export').onclick=async()=>{
   output.setAttribute('width',(b.width+2*pad)*scale)
   output.setAttribute('height',(b.height+2*pad)*scale)
   output.style.background='#151c38'
-  if(output.querySelector('text')){
-    const font=await fetch('node_modules/@fontsource/caveat/files/caveat-latin-500-normal.woff2')
-    const bytes=new Uint8Array(await font.arrayBuffer())
-    svg('style',{},output).textContent='@font-face{font-family:Caveat;src:url(data:font/woff2;base64,'+btoa(String.fromCharCode(...bytes))+')}'
-  }
+  await embedFont(output)
   await window.book.export(state.name,new XMLSerializer().serializeToString(output))
 }
 window.onkeydown=e=>{
@@ -810,6 +815,7 @@ window.onkeydown=e=>{
     else if(key==='0') zoom(1)
     else if(key==='g') group(e.shiftKey)
     else if(key==='a') selectAll()
+    else if(key==='c') { if(!e.repeat) copySelection() }
     else if(key==='v') { if(!e.repeat) pasteClipboard(e.shiftKey) }
     else return
   } else if(key==='escape'){
