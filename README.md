@@ -68,4 +68,4 @@ On Windows, run these commands after `npm ci`. You can build before starting the
 
 ## License
 
-[ISC](LICENSE). The Windows distribution includes the separate notices for Electron, Chromium, fonts and icons.
+Starling is licensed under the [MIT License](LICENSE). The Windows distribution includes the separate notices for Electron, Chromium, fonts and icons.
