@@ -38,5 +38,5 @@ jobs:
           $exe = Get-Item dist/Starling/Starling.exe
           if ($exe.VersionInfo.ProductName -ne "Starling") { throw "Unexpected executable" }
           $hash = (Get-FileHash $archive).Hash
-          $notes = "Download Starling-Windows-x64.zip, choose Extract All, then open Starling/Starling.exe. Keep the folder together. No Node.js or installer required. This build is unsigned.`n`nHold Ctrl and drag up or down with a pen or mouse to zoom. Press Ctrl+O for Sketchbooks or Ctrl+N for a new canvas. Use the card menu to export editable .starling files. The first upgrade preserves the previous sketch.json as a backup.`n`nSHA-256: $hash"
+          $notes = "Download Starling-Windows-x64.zip, choose Extract All, then open Starling/Starling.exe. Keep the folder together. No Node.js or installer required. This build is unsigned.`n`nCtrl+V now detects images, editable text, spreadsheet ranges and HTML tables. Paste a range into a table to fill cells, or press Ctrl+Shift+V on the canvas to paste plain text.`n`nSHA-256: $hash"
           gh release create $env:TAG $archive --target $env:GITHUB_SHA --title "Starling $env:TAG" --notes $notes

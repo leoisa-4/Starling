@@ -43,7 +43,8 @@ Windows stores the library in `%APPDATA%\Starling\sketchbooks`. On the first upg
 
 - The canvas opens with controls hidden. Right-click for tools, colors, brush settings, undo, redo and fit. Use **More** in the center for zoom, selection actions, export, the toolbar and shortcuts.
 - Draw with B. Brush settings let you keep new stroke widths and new text sizes consistent on screen independently. Turn either off for consistent sizing in canvas units. Existing objects always zoom with the drawing.
-- F11 toggles full screen. Ctrl+V pastes a screenshot at the center of the view. Pasted images are embedded in the sketch and SVG export at their original pixel resolution.
+- F11 toggles full screen.
+- Ctrl+V pastes an image, an editable note or a table at the center of the view. Copy a spreadsheet range, an HTML table or tab-separated rows (up to 5,000 cells). Pasting a range while editing a table fills cells from the current cell. Ctrl+Shift+V on the canvas forces plain text. Pasted images are embedded in the sketch and SVG export at their original pixel resolution.
 - Select an object or group with V. Drag a corner to resize proportionally or drag the handle above it to rotate. Hold Shift while rotating to snap in 15° increments.
 - Select a note and use the + on the right to add columns or the + below to add rows. The − controls remove the last column or row, including its contents. Ctrl+Z reverses removal. Double-click a cell to edit it and use Tab or Shift+Tab to move between cells.
 - The star field pans in three depth layers and zooms subtly around the pointer.

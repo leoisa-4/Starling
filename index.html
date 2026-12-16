@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="app.js"></script>
 <script defer src="books.js"></script>
+<script defer src="clipboard.js"></script>
 </head>
 <body class="quiet">
 <canvas id="stars"></canvas>
@@ -71,7 +72,7 @@
 <button id="ungroup" data-icon="ungroup" title="Ungroup"></button>
 <button id="remove" data-icon="trash-2" title="Delete selection"></button>
 </div>
-<button id="paste" data-icon="clipboard-paste">Paste screenshot <small>Ctrl+V</small></button>
+<button id="paste" data-icon="clipboard-paste">Paste from clipboard <small>Ctrl+V</small></button>
 <button id="export" data-icon="download">Export drawing as SVG</button>
 <button id="fullscreen" data-icon="expand"><span>Full screen</span><small>F11</small></button>
 <button id="focusMode" data-icon="maximize"><span>Show controls</span><small>Tab</small></button>
@@ -98,7 +99,7 @@
 <p>New sketch · Library <small>Ctrl+N · Ctrl+O</small></p>
 <p>Write or edit a note <small>Double-click</small></p>
 <p>Brush · Text · Erase <small>B · T · E</small></p>
-<p>Paste screenshot <small>Ctrl + V</small></p>
+<p>Paste image, text or table <small>Ctrl + V</small></p>
 <p>Resize · Rotate <small>Drag handles</small></p>
 <p>Full screen <small>F11</small></p>
 <p>Select or drag a box <small>V</small></p>

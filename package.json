@@ -1,6 +1,6 @@
 {
   "name": "sketchtool",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "An infinite evening sketchbook",
   "main": "main.js",
   "scripts": {

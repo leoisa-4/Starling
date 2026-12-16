@@ -246,11 +246,22 @@ const cellsOf=item=>item.cells||[[item.text]]
 function layout(item){
   const cells=cellsOf(item), pad=item.cells?10:0
   measure.font='36px Caveat'
-  const widths=cells[0].map((_,c)=>Math.max(item.cells?112:20,...cells.flatMap(row=>
-    row[c].split('\n').map(line=>Math.ceil(measure.measureText(line).width)+pad*2+4))))
-  const heights=cells.map(row=>Math.max(...row.map(value=>value.split('\n').length))*46+pad*2)
-  const offset=(arr,n)=>arr.slice(0,n).reduce((a,b)=>a+b,0)-pad
-  return (r,c)=>({x:offset(widths,c),y:offset(heights,r),width:widths[c],height:heights[r],pad})
+  const widths=Array(cells[0].length).fill(item.cells?112:20)
+  const heights=cells.map(row=>{
+    let lines=1
+    row.forEach((value,c)=>{
+      const parts=value.split('\n')
+      lines=Math.max(lines,parts.length)
+      for(const line of parts) widths[c]=Math.max(widths[c],Math.ceil(measure.measureText(line).width)+pad*2+4)
+    })
+    return lines*46+pad*2
+  })
+  function offsets(sizes){
+    let pos=-pad
+    return sizes.map(size=>{const start=pos;pos+=size;return start})
+  }
+  const xs=offsets(widths),ys=offsets(heights)
+  return (r,c)=>({x:xs[c],y:ys[r],width:widths[c],height:heights[r],pad})
 }
 function drawText(g,item){
   const rect=layout(item)
@@ -405,17 +416,6 @@ async function pasteImage(source,sketchId){
   selected.add(item.id)
   replace([...state.items,item])
 }
-window.addEventListener('paste',e=>{
-  if($('library').open) return
-  const file=Array.from(e.clipboardData.files).find(file=>/^image\/(png|jpeg|webp)$/.test(file.type))
-  if(!file||gesture) return
-  e.preventDefault()
-  const sketchId=activeId
-  const reader=new FileReader()
-  reader.onload=()=>pasteImage(reader.result,sketchId)
-  reader.readAsDataURL(file)
-})
-$('paste').onclick=async()=>{const id=activeId;closePanels();await pasteImage(await window.book.pasteImage(),id)}
 $('fullscreen').onclick=()=>{closePanels();window.book.fullscreen()}
 window.book.onFullscreen(value=>{
   document.body.classList.toggle('fullscreen',value)
@@ -810,7 +810,7 @@ window.onkeydown=e=>{
     else if(key==='0') zoom(1)
     else if(key==='g') group(e.shiftKey)
     else if(key==='a') selectAll()
-    else if(key==='v') { if(!e.repeat) $('paste').click() }
+    else if(key==='v') { if(!e.repeat) pasteClipboard(e.shiftKey) }
     else return
   } else if(key==='escape'){
     if(!closePanels()) choose('pen')

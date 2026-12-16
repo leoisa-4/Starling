@@ -12,9 +12,13 @@ else {
   })
   const library=require('./library')(app.getPath('userData'))
   ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()))
-  ipcMain.handle('paste-image', () => {
+  ipcMain.handle('clipboard', (_,plain) => {
+    const text=clipboard.readText()
+    const html=plain&&text?'':clipboard.readHTML()
+    // Spreadsheet apps often include a bitmap of the same range.
+    if(plain||/<table[\s>]/i.test(html)||text.includes('\t')) return {text,html}
     const image=clipboard.readImage()
-    return image.isEmpty() ? null : image.toDataURL()
+    return {text,html,image:image.isEmpty()?null:image.toDataURL()}
   })
   ipcMain.handle('export', async (event, name, svg) => {
     const target=process.env.STARLING_TEST_DIR

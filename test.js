@@ -183,9 +183,40 @@ async function run(){
     ctx.fillRect(0,0,240,140)
     return canvas.toDataURL()
   })
-  await app.evaluate(({clipboard,nativeImage},url)=>{
-    clipboard.readImage=()=>nativeImage.createFromDataURL(url)
-  },png)
+  // Supply clipboard formats inside this Electron process without touching Windows clipboard data.
+  const copied=(text='',html='',image='')=>app.evaluate(({clipboard,nativeImage},data)=>{
+    clipboard.readText=()=>data.text
+    clipboard.readHTML=()=>data.html
+    clipboard.readImage=()=>data.image?nativeImage.createFromDataURL(data.image):nativeImage.createEmpty()
+  },{text,html,image})
+  const paste=async(key='Control+v')=>{
+    const before=await items.count()
+    await k.press(key)
+    await p.waitForFunction(n=>document.querySelectorAll('#world > g').length===n+1,before,{timeout:3000})
+    return p.evaluate(()=>state.items.at(-1))
+  }
+  await copied('Two lines\r\nof notes')
+  assert.equal((await paste()).text,'Two lines\nof notes')
+  await k.press('Control+z')
+  await copied('Task\tHours\r\n"Day\none"\t3\r\n')
+  assert.deepEqual((await paste()).cells,[['Task','Hours'],['Day\none','3']])
+  await items.last().locator('[data-row="1"][data-col="1"] rect').dblclick()
+  await p.evaluate(()=>{
+    const data=new DataTransfer()
+    data.setData('text/plain','4\t5\n6\t7')
+    document.querySelector('#editor').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
+  })
+  assert.deepEqual(await p.evaluate(()=>state.items.at(-1).cells),[['Task','Hours',''],['Day\none','4','5'],['','6','7']])
+  await k.press('Control+z')
+  await k.press('Control+z')
+  await copied('A\tB\n1\t2','<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>',png)
+  assert.deepEqual((await paste()).cells,[['A','B'],['1','2']])
+  await k.press('Control+z')
+  const literal=await paste('Control+Shift+v')
+  assert.equal(literal.text,'A\tB\n1\t2')
+  assert.equal(literal.cells,undefined)
+  await k.press('Control+z')
+  await copied('','',png)
   await k.press('Control+v')
   await p.waitForSelector('#world image',{timeout:3000})
   const handle=async id=>{

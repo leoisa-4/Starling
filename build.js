@@ -50,7 +50,7 @@ function include(file) {
   fs.mkdirSync(path.dirname(dst),{recursive:true})
   fs.copyFileSync(file,dst)
 }
-for(const file of ['LICENSE','app.js','style.css','package.json','index.html','main.js','books.js','library.js','preload.js']) include(file)
+for(const file of ['LICENSE','app.js','style.css','package.json','index.html','main.js','books.js','clipboard.js','library.js','preload.js']) include(file)
 for(const pkg of ['lucide-static','@fontsource/caveat','@fontsource-variable/inter']) include('node_modules/'+pkg+'/LICENSE')
 for(const [file] of fs.readFileSync('style.css','utf8').matchAll(/node_modules\/[^)]+\.woff2/g)) include(file)
 const icons=new Set(['sliders-horizontal'])
