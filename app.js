@@ -3,30 +3,36 @@ const $ = id => document.getElementById(id)
 const stage = $('stage'), world = $('world'), editor = $('editor')
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 const uid = () => crypto.randomUUID()
-const loaded = window.book?.read()
-const state = loaded?.items ? loaded : {
+const loaded=window.book.library('init')
+let activeId=loaded.id
+let state=loaded.sketch || {
   items: [], name:'Untitled sketch', color:'#ffffff', width:4, smooth:65,
   camera:{x:0,y:0,z:1}
 }
-const cam = state.camera
+delete loaded.sketch
+let cam = state.camera
 state.screenText ??= true
 const textScale=()=>state.screenText?1/cam.z:1
 const origin={x:cam.x,y:cam.y}
-const itemTransform=i=>'translate('+(i.x-origin.x)+' '+(i.y-origin.y)+') rotate('+(i.angle||0)+') scale('+(i.scale||1)+')'
+const itemTransform=(i,base=origin)=>'translate('+(i.x-base.x)+' '+(i.y-base.y)+') rotate('+(i.angle||0)+') scale('+(i.scale||1)+')'
 state.screenWidth ??= true
 const brushWidth = () => state.width / (state.screenWidth ? cam.z : 1)
 // Track depth in screen space so panning still moves the stars at extreme zoom.
 const depths = [.065,.18,.34]
-const layers = state.sky ??= depths.map(()=>({x:0,y:0}))
+let layers = state.sky ??= depths.map(()=>({x:0,y:0}))
 const skyScale = (depth,z=cam.z) => z ** (depth*.36)
-let saveTimer
-function save() {
+let saveTimer, pending=false
+function save(){
   clearTimeout(saveTimer)
-  if (loaded?.error) return
-  const data = JSON.stringify(state)
-  $('warning').hidden = !window.book || window.book.save(data)
+  if(loaded.error) return false
+  if(!pending) return true
+  const result=window.book.library('save',activeId,state)
+  pending=result!==true
+  $('warning').hidden=!pending
+  return !pending
 }
 function dirty() {
+  pending=true
   clearTimeout(saveTimer)
   saveTimer = setTimeout(()=>gesture?dirty():save(), 350)
 }
@@ -119,7 +125,9 @@ function camera() {
   positionText()
 }
 function zoom(z,x=innerWidth/2,y=innerHeight/2) {
-  if (gesture) return
+  if (!gesture) zoomAt(z,x,y)
+}
+function zoomAt(z,x,y) {
   const [a,b]=point(x,y)
   const next=clamp(z,.001,1024)
   layers.forEach((layer,i)=>{
@@ -173,8 +181,8 @@ function curve(points,smooth) {
   }
   return d+'L'+pair(p.at(-1))
 }
-function draw(item) {
-  const g=svg('g',{'data-id':item.id,transform:itemTransform(item)},world)
+function draw(item,parent=world,base=origin) {
+  const g=svg('g',{'data-id':item.id,transform:itemTransform(item,base)},parent)
   if(item.image){
     svg('image',{href:item.image,width:item.w,height:item.h},g)
   } else if(item.text!==undefined) {
@@ -182,13 +190,13 @@ function draw(item) {
   } else {
     const attrs={d:curve(item.points,item.smooth),fill:'none','stroke-linecap':'round','stroke-linejoin':'round'}
     svg('path',{...attrs,stroke:item.color,'stroke-width':item.width},g)
-    svg('path',{...attrs,class:'hit',stroke:'transparent','data-width':item.width,'data-scale':item.scale||1,'stroke-width':item.width+12/(cam.z*(item.scale||1))},g)
+    if(parent===world) svg('path',{...attrs,class:'hit',stroke:'transparent','data-width':item.width,'data-scale':item.scale||1,'stroke-width':item.width+12/(cam.z*(item.scale||1))},g)
   }
   return g
 }
 function render() {
   world.replaceChildren()
-  state.items.forEach(draw)
+  state.items.forEach(item=>draw(item))
   selectionBox()
   controls()
 }
@@ -383,12 +391,12 @@ function toast(message){
   $('toast').hidden=false
   toastTimer=setTimeout(()=>$('toast').hidden=true,2200)
 }
-async function pasteImage(source){
+async function pasteImage(source,sketchId){
   if(!source) return toast('Copy a screenshot first')
   const img=new Image()
   img.src=source
   try { await img.decode() } catch { return toast('Could not read the image') }
-  if(gesture) return
+  if(activeId!==sketchId||gesture||$('library').open) return
   finishText()
   const w=img.naturalWidth,h=img.naturalHeight
   const scale=Math.min(1,innerWidth*.7/w,innerHeight*.65/h)/cam.z
@@ -398,14 +406,16 @@ async function pasteImage(source){
   replace([...state.items,item])
 }
 window.addEventListener('paste',e=>{
+  if($('library').open) return
   const file=Array.from(e.clipboardData.files).find(file=>/^image\/(png|jpeg|webp)$/.test(file.type))
   if(!file||gesture) return
   e.preventDefault()
+  const sketchId=activeId
   const reader=new FileReader()
-  reader.onload=()=>pasteImage(reader.result)
+  reader.onload=()=>pasteImage(reader.result,sketchId)
   reader.readAsDataURL(file)
 })
-$('paste').onclick=async()=>{closePanels();await pasteImage(await window.book.pasteImage())}
+$('paste').onclick=async()=>{const id=activeId;closePanels();await pasteImage(await window.book.pasteImage(),id)}
 $('fullscreen').onclick=()=>{closePanels();window.book.fullscreen()}
 window.book.onFullscreen(value=>{
   document.body.classList.toggle('fullscreen',value)
@@ -431,8 +441,16 @@ stage.onpointerdown=e=>{
   if(gesture || e.button===2) return
   if(writing) { finishText(); return }
   if(closePanels()) return
-  const active=space||e.button===1?'hand':tool
   const {clientX:x,clientY:y}=e
+  if(e.button===0&&(e.ctrlKey||e.metaKey)){
+    e.preventDefault()
+    lastTap=null
+    stage.setPointerCapture(e.pointerId)
+    gesture={active:'zoom',x,y,start:cam.z,initial:state.items,ptr:e.pointerId}
+    stage.style.cursor='zoom-in'
+    return
+  }
+  const active=space||e.button===1?'hand':tool
   const [a,b]=pos(e)
   const id=targetId(x,y)
   const tap=lastTap
@@ -518,7 +536,18 @@ function updateGesture(e,final=false) {
   if(!g||g.ptr!==e.pointerId) return
   const x=e.clientX,y=e.clientY, dx=x-g.x,dy=y-g.y
   if(Math.hypot(dx,dy)>3) g.moved=true
-  if(g.active==='transform'){
+  if(g.active==='zoom'){
+    // One octave per 100 CSS pixels. Sample the latest pen position once per frame.
+    g.target=g.start*2**(-dy/100)
+    const apply=()=>{
+      g.frame=0
+      if(gesture!==g) return
+      stage.style.cursor=g.target<cam.z?'zoom-out':'zoom-in'
+      zoomAt(g.target,g.x,g.y)
+    }
+    if(final){cancelAnimationFrame(g.frame);apply()}
+    else if(!g.frame) g.frame=requestAnimationFrame(apply)
+  } else if(g.active==='transform'){
     if(g.moved) transformSelection(g,e)
   } else if(g.active==='pen'){
     for(const sample of e.getCoalescedEvents?.()||[]) inkSample(g,sample,false)
@@ -771,6 +800,7 @@ $('export').onclick=async()=>{
   await window.book.export(state.name,new XMLSerializer().serializeToString(output))
 }
 window.onkeydown=e=>{
+  if($('library').open) return
   if(e.key==='Escape' && e.target.matches('input')) { closePanels(); return }
   if(e.target.matches('input,textarea') || gesture) return
   const key=e.key.toLowerCase(), ctrl=e.ctrlKey||e.metaKey

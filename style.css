@@ -81,3 +81,33 @@ strong{font-weight:600}
 #radial i{pointer-events:none}
 #warning{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#62283d;padding:12px}
 @media(max-width:850px){#hint{display:none}#zoom{right:10px}#zoom button{min-width:28px}#zoom hr{margin:0}}
+/* Sketchbook gallery */
+dialog{color:#f5f4ff;background:#15192f;border:1px solid #ffffff24;border-radius:22px;box-shadow:0 20px 85px #03041780;app-region:no-drag}
+dialog::backdrop{background:#05081985;backdrop-filter:blur(7px)}
+#library{width:min(920px,92vw);padding:24px 24px 14px;overflow:hidden}
+.bookBar{display:flex;align-items:center;gap:8px;margin-bottom:20px}
+.bookBar h1{font-size:21px;font-weight:600;letter-spacing:-.6px;margin:0 auto 0 0}
+.bookBar button{padding:0 12px;gap:7px;font-size:13px}
+.bookBar i,.bookActions i{width:16px;height:16px}
+#closeBooks{padding:0}
+#bookGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px;max-height:calc(86vh - 142px);overflow:auto;padding:3px;scrollbar-width:thin}
+#bookGrid article{min-width:0;position:relative;background:#ffffff06;border:1px solid #ffffff18;border-radius:14px}
+#bookGrid article.current{border-color:#b8adfc}
+#bookGrid article:hover{border-color:#b8adfcaa}
+.openBook{display:block;width:100%;height:auto;text-align:left;padding:0 0 13px;border-radius:13px;overflow:hidden}
+.preview{display:block;width:100%;height:146px;background:linear-gradient(#0b1022,#202849 68%,#393558);pointer-events:none}
+.bookName,time{display:block;margin:11px 46px 0 13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+time{font-size:11px;color:#acaec8;font-weight:400;margin:5px 12px 0 13px}
+.current time{color:var(--accent)}
+.bookMenu{position:absolute;right:5px;bottom:15px}
+.bookActions{position:absolute;bottom:51px;right:8px;background:#1f233d;border:1px solid #ffffff24;padding:5px;border-radius:13px;box-shadow:0 5px 22px #09091e77}
+.bookActions button{width:100%;justify-content:flex-start;font-size:13px;height:33px;padding:0 12px}
+.bookActions [data-action=delete]{color:#ffacbf}
+#bookMessage{min-height:16px;font-size:12px;color:#d2ccff;margin:8px 3px 0}
+#bookPrompt{width:340px;padding:22px}
+#bookPrompt h2{font-size:17px;font-weight:550;margin:0 0 18px;overflow-wrap:anywhere}
+#bookName{width:100%;padding:10px;border:1px solid #ffffff30;background:#ffffff09;color:white;font:14px Inter;border-radius:8px;user-select:text}
+#bookPrompt form div{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#bookPrompt button{padding:0 14px}
+#acceptBook.danger{background:#ffacbf}
+#options #books{margin-bottom:9px;color:#cec7ff}

@@ -6,6 +6,7 @@
 <title>Starling</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="app.js"></script>
+<script defer src="books.js"></script>
 </head>
 <body class="quiet">
 <canvas id="stars"></canvas>
@@ -56,6 +57,7 @@
 </div>
 <button id="hint" title="Shortcuts"><i data-icon="mouse-right"></i>Right-click for tools</button>
 <section hidden id="options" class="glass panel">
+<button id="books" data-icon="library">Sketchbooks <small>Ctrl+O</small></button>
 <label>Sketch name<input id="rename" maxlength="60"></label>
 <div id="viewTools">
 <button data-action="minus" data-icon="minus" title="Zoom out"></button>
@@ -93,6 +95,7 @@
 </section>
 <section hidden id="guide" class="glass panel">
 <strong>Sketchbook shortcuts</strong>
+<p>New sketch · Library <small>Ctrl+N · Ctrl+O</small></p>
 <p>Write or edit a note <small>Double-click</small></p>
 <p>Brush · Text · Erase <small>B · T · E</small></p>
 <p>Paste screenshot <small>Ctrl + V</small></p>
@@ -103,10 +106,42 @@
 <p>Group / Ungroup <small>Ctrl + G / Shift + G</small></p>
 <p>Remove selection <small>Delete</small></p>
 <p>Pan <small>Space + drag</small></p>
-<p>Zoom <small>Scroll</small></p>
+<p>Zoom <small>Scroll or Ctrl + drag ↕</small></p>
 <p>Fit drawing <small>F</small></p>
 <p>Toggle controls <small>Tab</small></p>
 <p>Finish typing <small>Ctrl + Enter</small></p>
 </section>
 <div id="warning" hidden>Unable to save. Export your drawing before closing.</div>
+<dialog id="library" aria-labelledby="bookTitle">
+<div class="bookBar">
+  <h1 id="bookTitle">Sketchbooks</h1>
+  <button id="importBook" data-icon="folder-open" title="Import a .starling file">Import</button>
+  <button id="newBook" class="active" data-icon="plus">New sketch</button>
+  <button id="closeBooks" data-icon="x" title="Close library"></button>
+</div>
+<div id="bookGrid"></div>
+<div id="bookMessage" role="status"></div>
+</dialog>
+<template id="bookCard">
+<article>
+  <button class="openBook">
+    <svg class="preview" aria-hidden="true"></svg>
+    <span class="bookName"></span><time></time>
+  </button>
+  <button class="bookMenu" data-icon="ellipsis" title="Sketch actions"></button>
+  <div class="bookActions" hidden>
+    <button data-action="rename" data-icon="pencil">Rename</button>
+    <button data-action="duplicate" data-icon="copy">Duplicate</button>
+    <button data-action="export" data-icon="download">Export .starling</button>
+    <button data-action="delete" data-icon="trash-2">Delete</button>
+  </div>
+</article>
+</template>
+<dialog id="bookPrompt">
+<form method="dialog">
+  <h2></h2>
+  <input id="bookName" aria-label="Sketch name" maxlength="60" required>
+  <div><button value="cancel" formnovalidate>Cancel</button><button id="acceptBook" value="ok" class="active"></button></div>
+</form>
+</dialog>
 </body></html>

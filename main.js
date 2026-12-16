@@ -10,7 +10,7 @@ else {
     if (win?.isMinimized()) win.restore()
     win?.focus()
   })
-  const file = path.join(app.getPath('userData'), 'sketch.json')
+  const library=require('./library')(app.getPath('userData'))
   ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()))
   ipcMain.handle('paste-image', () => {
     const image=clipboard.readImage()
@@ -28,17 +28,27 @@ else {
       await fs.promises.writeFile(target,svg)
     } catch (err) { dialog.showErrorBox('Export failed',err.message) }
   })
-  ipcMain.on('read', event => {
-    try {
-      event.returnValue = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null
-    } catch { event.returnValue = {error:true} }
+  ipcMain.on('library',(event,op,id,value)=>{
+    try { event.returnValue=library.action(op,id,value) }
+    catch { event.returnValue={error:true} }
   })
-  ipcMain.on('save', (event, data) => {
+  ipcMain.handle('transfer',async(event,op,id)=>{
+    const test=process.env.STARLING_TEST_DIR
+    const filters=[{name:'Editable Starling sketch',extensions:['starling']}]
+    const testPath=test&&path.join(test,'export.starling')
     try {
-      fs.writeFileSync(file + '.tmp', data, {flush:true})
-      fs.renameSync(file + '.tmp', file)
-      event.returnValue = true
-    } catch { event.returnValue = false }
+      if(op==='import'){
+        const source=testPath||(await dialog.showOpenDialog(win,{filters,properties:['openFile']})).filePaths[0]
+        if(source) return library.importFile(source)
+      } else if(op==='export'){
+        const name=library.action('read',id).name.replace(/[^\p{L}\p{N} _-]/gu,'_')
+        const target=testPath||(await dialog.showSaveDialog(win,{filters,defaultPath:name+'.starling'})).filePath
+        if(target){
+          library.exportFile(id,target)
+          return true
+        }
+      }
+    } catch { return {error:true} }
   })
   function open() {
     const icon=app.isPackaged ? path.join(__dirname,'starling.png') :

@@ -29,7 +29,17 @@ The first launch or build needs internet access to download Electron.
 
 ## Using Starling
 
-Starling saves one local canvas in the Electron user data directory under `sketch.json`. Renaming the sketch changes its title in place. Undo history lasts for the current session.
+### Sketchbooks
+
+Press **Ctrl+O** or right-click and choose **More → Sketchbooks**. The gallery shows a preview and the last modified date for each sketch. Click a preview to open it. **Ctrl+N** creates a blank sketch.
+
+Open a card’s **…** menu to rename, duplicate, delete or export an editable `.starling` file. **Import** adds a separate copy to the library. It preserves drawing objects, tables, embedded screenshots and the saved view. SVG export is still available under **More**.
+
+Starling saves before switching and reopens the last active sketch at startup. Undo history resets when you switch. Deleting a sketch requires confirmation and cannot be undone.
+
+Windows stores the library in `%APPDATA%\Starling\sketchbooks`. On the first upgrade from 1.0, Starling copies your previous canvas into the library and keeps the original `sketch.json` as a backup.
+
+### Canvas controls
 
 - The canvas opens with controls hidden. Right-click for tools, colors, brush settings, undo, redo and fit. Use **More** in the center for zoom, selection actions, export, the toolbar and shortcuts.
 - Draw with B. Brush settings let you keep new stroke widths and new text sizes consistent on screen independently. Turn either off for consistent sizing in canvas units. Existing objects always zoom with the drawing.
@@ -40,7 +50,7 @@ Starling saves one local canvas in the Electron user data directory under `sketc
 - Double-click to write or edit. Enter adds a line. Click away or press Ctrl+Enter to finish. Escape cancels.
 - Press V and drag an object to move it. Drag a selection box or Shift-click for multiple objects. Ctrl+G groups them and Ctrl+Shift+G ungroups. Change the ink or brush settings with a selection to restyle it.
 - E erases whole strokes. Delete removes selected items, including text.
-- Hold Space and drag to pan. Scroll to zoom from 0.1% to 102,400%. F fits the drawing. Ctrl+0 resets zoom.
+- Hold Space and drag to pan. Scroll or hold Ctrl and drag with a pen or mouse to zoom from 0.1% to 102,400%. Drag up to zoom in and down to zoom out around the starting point. F fits the drawing. Ctrl+0 resets zoom.
 - Ctrl+Z undoes and Ctrl+Shift+Z redoes. Tab hides or restores controls.
 - Open the sketch title menu to export an SVG with embedded handwriting font and a plain dark background. The sky is a viewport decoration.
 
