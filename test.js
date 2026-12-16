@@ -128,6 +128,10 @@ async function run(){
     await m.click(400,270,{button:'right'})
     await p.locator('#radial '+selector).click()
   }
+  await radial('#more')
+  await p.click('#about')
+  assert.match(await p.innerText('#licenses'),/FFmpeg.*LGPL/)
+  await p.click('#closeLicenses')
   if(process.argv.includes('--clipboard-only')){
     await clipboardChecks(p,radial)
     await app.evaluate(async ({clipboard,ClipboardItem})=>{

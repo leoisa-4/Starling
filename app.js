@@ -695,6 +695,8 @@ $('rename').oninput=e=>{
   dirty()
 }
 $('rename').onkeydown=e=>{if(['Enter','Escape'].includes(e.key)) closePanels()}
+$('about').onclick=()=>popup('licenses')
+$('closeLicenses').onclick=()=>closePanels()
 $('hint').onclick=$('help').onclick=()=>popup('guide')
 $('focusMode').onclick=()=>{closePanels(); document.body.classList.toggle('quiet')}
 $('undo').onclick=undo

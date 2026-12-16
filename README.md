@@ -58,16 +58,18 @@ Windows stores the library in `%APPDATA%\Starling\sketchbooks`. On the first upg
 
 ## Build and test
 
-On Windows, run these commands after `npm ci`. You can build before starting the app.
+Packaging targets Windows x64 and requires Git, curl.exe, tar.exe and internet access on the first build. The build downloads and checks the pinned source files in dist/source-inputs. Run these commands after `npm ci`. You can build before starting the app.
 
 | Command | Result |
 | --- | --- |
 | `npm run build` | Creates the unpacked app in `dist/Starling`. |
-| `npm run zip` | Packages a fresh copy for the current Windows architecture in `dist`. |
+| `npm run zip` | Packages a fresh copy for Windows x64 in `dist`. |
 | `npm test` | Runs the interaction tests against the source in an isolated profile. |
 | `npm test -- --built` | Tests the unpacked build. |
 | `npm run test:zip` | Extracts the ZIP into a temporary test profile and tests that copy. |
 
 ## License
 
-Starling is licensed under the [MIT License](LICENSE). The Windows distribution includes the separate notices for Electron, Chromium, fonts and icons.
+Starling is licensed under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for Electron, Chromium, fonts, icons and other components.
+
+Starling uses libraries from [FFmpeg](https://ffmpeg.org/) under the GNU LGPL version 2.1 or later. The Windows ZIP includes the license, corresponding source and [build instructions](FFMPEG-BUILD.md) in the extracted Starling folder. Open **About and licenses** from the sketch menu for details.

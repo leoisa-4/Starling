@@ -66,7 +66,9 @@ label,p{display:flex;align-items:center;justify-content:space-between;font-size:
 #options [data-action=percent]{min-width:60px}
 #settings input:last-child,p:last-child{margin-bottom:0}
 small,output{margin-left:auto;color:var(--accent);font-size:12px}
-#guide{left:50%;top:50%;transform:translate(-50%,-50%);width:340px;padding:22px}
+#licenses p{display:block;line-height:1.55;overflow-wrap:anywhere}
+#licenses{max-height:calc(100vh - 64px);overflow:auto}
+#licenses,#guide{left:50%;top:50%;transform:translate(-50%,-50%);width:340px;padding:22px}
 strong{font-weight:600}
 #colors{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
 #colors button{width:30px;min-width:30px;height:30px;border-radius:50%;border:1px solid #ffffff22}

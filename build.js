@@ -56,6 +56,7 @@ for(const [file] of fs.readFileSync('style.css','utf8').matchAll(/node_modules\/
 const icons=new Set(['sliders-horizontal'])
 for(const [,name] of fs.readFileSync('index.html','utf8').matchAll(/data-icon="([^"]+)"/g)) icons.add(name)
 for(const name of icons) include('node_modules/lucide-static/icons/'+name+'.svg')
+require('./sources')(out)
 console.log('Built',out)
 if(zip){
   const archive=path.join(dist,'Starling-Windows-'+process.arch+'.zip')

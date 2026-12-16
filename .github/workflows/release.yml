@@ -38,6 +38,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Failed to extract ZIP" }
           $exe = Get-Item dist/Starling/Starling.exe
           if ($exe.VersionInfo.ProductName -ne "Starling") { throw "Unexpected executable" }
+          foreach ($file in 'THIRD_PARTY_NOTICES.md','COPYING.LGPLv2.1','Sources/ffmpeg.tar.gz','Sources/changes.diff','Sources/README.md') {
+            if (!(Test-Path "dist/Starling/$file" -PathType Leaf)) { throw "Missing $file" }
+          }
           $hash = (Get-FileHash $archive).Hash
-          $notes = "Download Starling-Windows-x64.zip, choose Extract All, then open Starling/Starling.exe. Keep the folder together. No Node.js or installer required. This build is unsigned.`n`nCtrl+C copies selected objects, notes and tables. Paste back into Starling to keep objects editable, or paste into other apps as images or text. Fixed Paste from clipboard and Ctrl+V for screenshots, editable text, spreadsheet ranges and HTML tables. Paste a range into a table to fill cells, or press Ctrl+Shift+V on the canvas to paste plain text.`n`nSHA-256: $hash"
+          $notes = "Download Starling-Windows-x64.zip, choose Extract All, then open Starling/Starling.exe. Keep the folder together. No Node.js or installer required. This build is unsigned.`n`nStarling uses libraries from the FFmpeg project (https://ffmpeg.org/) under GNU LGPL 2.1 or later. This ZIP includes the corresponding source, changes and build instructions in Sources, the LGPL text and THIRD_PARTY_NOTICES.md. See About and licenses in the sketch menu.`n`nSHA-256: $hash"
           gh release create $env:TAG $archive --target $env:GITHUB_SHA --title "Starling $env:TAG" --notes $notes

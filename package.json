@@ -1,6 +1,6 @@
 {
   "name": "sketchtool",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "An infinite evening sketchbook",
   "main": "main.js",
   "scripts": {
@@ -16,7 +16,7 @@
   "type": "commonjs",
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "electron": "^45.7.0",
+    "electron": "45.7.0",
     "playwright-core": "^1.66.0",
     "resedit": "^3.1.1"
   },
