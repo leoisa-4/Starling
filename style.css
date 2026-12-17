@@ -113,3 +113,45 @@ time{font-size:11px;color:#acaec8;font-weight:400;margin:5px 12px 0 13px}
 #bookPrompt button{padding:0 14px}
 #acceptBook.danger{background:#ffacbf}
 #options #books{margin-bottom:9px;color:#cec7ff}
+
+/* Contextual tools */
+.quiet #format,body:has(#editor[hidden]) #markPreview{display:none}
+#markPreview{position:fixed;z-index:2;pointer-events:none;white-space:pre;transform-origin:top left;font:36px/46px Caveat}
+#format,#findBar,#recording{left:50%;top:54px;transform:translateX(-50%);z-index:4}
+#findBar small{margin:0 12px}
+#findBar input,#explorer input,#views input,#explorer select{font:14px Inter;color:inherit;background:#ffffff09;user-select:text;border:1px solid #ffffff20;border-radius:9px;padding:9px;min-width:0;flex:1}
+#ghost{position:fixed;pointer-events:none;z-index:6;background:#292d4e;color:#efeaff;padding:10px;border-radius:10px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recording{top:auto;bottom:110px;padding:14px;color:#ffb1ad}
+#explorer{width:min(780px,90vw);padding:22px}
+#locations,#views>div{display:flex;gap:4px;overflow:auto;text-transform:capitalize}
+#locations button{text-transform:capitalize;font-size:12px;color:#cfcbfa}
+#entries,#views{height:48vh;overflow:auto;padding:8px;margin:12px 0;border-block:1px solid #ffffff18;scrollbar-color:#55587d transparent}
+#entries button{width:100%;justify-content:start;white-space:nowrap;overflow:hidden;font-weight:400}
+#entries i{flex:none;color:#b8adff}
+#explorer select{flex:none}
+#deck{width:min(540px,90vw);padding:22px}
+#views{height:auto;max-height:52vh;line-height:1.6;color:#cdcee4}
+#views>div{padding:4px}
+#deck strong{margin-right:auto}
+.media{position:relative;width:100%;height:100%;border-radius:12px;overflow:hidden;background:#171d34;border:1px solid #ffffff20;display:flex;align-items:center;justify-content:center;isolation:isolate}
+.media video,.media>.page,.media>.orbit{display:block;width:100%;height:100%;object-fit:contain}
+.mediaBar{position:absolute;display:flex;gap:4px;align-items:center;bottom:7px;left:8px;right:8px;background:#131831ed;border:1px solid #ffffff22;padding:3px;border-radius:11px;z-index:2;opacity:0;pointer-events:none;transition:opacity .15s}
+.media:hover .mediaBar,.media:is(.audio,.other,.failed) .mediaBar,.media.engaged .mediaBar{opacity:1;pointer-events:auto}
+.mediaBar button{font-size:13px;height:30px;min-width:30px;white-space:nowrap;overflow:hidden}
+.mediaBar i{width:16px;height:16px;pointer-events:none}
+.mediaBar small{margin:0 5px;color:#dcdaf6}
+.timeline{width:100%;height:30px;min-width:0;cursor:ew-resize;touch-action:none}
+.audio .timeline{position:absolute;left:14px;top:31px;width:calc(100% - 28px);height:40px}
+.audio .mediaBar,.other .mediaBar{background:none;border:none}
+.audio .mediaBar{bottom:1px}
+.other .mediaBar{bottom:16px}
+.trackName{position:absolute;top:10px;left:14px;right:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#dfdcff}
+.media pre{position:absolute;inset:30px 10px 6px;padding:8px;margin:0;font:14px/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;scrollbar-color:#55587d transparent}
+.media pre.interact,.media pre.interact *{user-select:text}
+.hljs-keyword,.hljs-tag,.hljs-title{color:#c8a9ff}
+.hljs-string,.hljs-number{color:#80ead9}
+.hljs-comment{color:#929bc0}
+.media .interact{cursor:grab}
+.unavailable{position:absolute;inset:14px;overflow:hidden;overflow-wrap:anywhere;color:#cbc9e6}
+.media .crop{position:absolute;background:#afa5ff44;border:1px dashed white;pointer-events:none}
+#settings{max-height:calc(100vh - 65px);overflow:auto}

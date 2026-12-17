@@ -17,20 +17,28 @@ function validate(s){
   check(xy(s.camera)&&number(s.camera.z)&&s.camera.z>=.001&&s.camera.z<=1024)
   check(number(s.width)&&s.width>0&&number(s.smooth)&&s.smooth>=0&&s.smooth<=100)
   check(s.sky===undefined||(Array.isArray(s.sky)&&s.sky.length===3&&s.sky.every(xy)))
+  check(!s.views||Array.isArray(s.views)&&s.views.every(v=>xy(v)&&number(v.z)&&v.z>=.001&&v.z<=1024&&typeof v.name==='string'))
   const ids=new Set()
   for(const i of s.items){
     check(xy(i)&&validId(i.id)&&!ids.has(i.id)&&(!i.group||validId(i.group)))
     ids.add(i.id)
     check(i.scale===undefined||(number(i.scale)&&i.scale>0))
     check(i.angle===undefined||number(i.angle))
-    check([i.image,i.text,i.points].filter(v=>v!==undefined).length===1)
-    if(i.image!==undefined){
+    check([i.image,i.text,i.points,i.file].filter(v=>v!==undefined).length===1)
+    if(i.file!==undefined){
+      const f=i.file
+      check(f&&typeof f.name==='string'&&['audio','video','image','pdf','text','model','other'].includes(f.kind)&&number(i.w)&&number(i.h)&&i.w>0&&i.h>0)
+      check(validId(f.token)||typeof f.data==='string'&&/^data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/]*=*$/.test(f.data))
+      check(!f.token||f.data===undefined)
+    } else if(i.image!==undefined){
       check(typeof i.image==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(i.image))
       check(number(i.w)&&number(i.h)&&i.w>0&&i.h>0)
     } else {
       check(color(i.color))
       if(i.text!==undefined){
         check(typeof i.text==='string')
+        check(!i.marks||Array.isArray(i.marks)&&i.marks.every(row=>Array.isArray(row)&&row.every(m=>typeof m==='string'&&/^[0-9a-f]*$/.test(m))))
+        check(!i.cue||validId(i.cue.id)&&number(i.cue.time))
         if(i.cells!==undefined){
           check(Array.isArray(i.cells)&&i.cells[0]?.length&&i.cells.every(row=>
             Array.isArray(row)&&row.length===i.cells[0].length&&row.every(v=>typeof v==='string')))

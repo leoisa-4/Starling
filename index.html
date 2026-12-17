@@ -2,14 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3n1ASHUKRvZ05lq7Rb9knBmOcLhVo3SepAyh/ROlhwA='; img-src 'self' data: blob: starling-file:; media-src 'self' blob: data: starling-file:; connect-src 'self' data: blob: starling-file:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 <title>Starling</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="extras.js"></script>
+<script defer src="media.js"></script>
 <script defer src="app.js"></script>
 <script defer src="books.js"></script>
 <script defer src="clipboard.js"></script>
 </head>
 <body class="quiet">
+<button id="files" hidden title="Import files" data-icon="folder-open"></button>
+<div id="format" hidden class="glass">
+<button data-icon="bold" title="Bold · Ctrl+B"></button><button data-icon="italic" title="Italic · Ctrl+I"></button>
+<button data-icon="strikethrough" title="Strike · Ctrl+Shift+X"></button><button data-icon="highlighter" title="Highlight · Ctrl+Shift+H"></button></div>
+<div class="glass" hidden id="findBar"><input id="query" placeholder="Find on canvas"><small id="count"></small>
+<button data-icon="chevron-up" id="prev" title="Previous"></button><button data-icon="chevron-down" id="next" title="Next"></button><button data-icon="x" id="closeFind" title="Close"></button></div>
+<dialog id="deck"><div class="bookBar"><strong>Presentation</strong><button id="capture" data-icon="plus">Save view</button><button id="playDeck" data-icon="play">Play</button><button data-icon="x" id="closeDeck" title="Close"></button></div><div id="views"></div></dialog>
+<dialog id="explorer"><div class="bookBar"><button id="upDir" title="Up" data-icon="arrow-up"></button><input id="folder" aria-label="Folder path"><button id="closeFiles" title="Close" data-icon="x"></button></div>
+<div id="locations"></div><div id="entries"></div><label>Storage<select id="storage"><option value="auto">Auto · link over 16 MB</option><option value="link">Link original</option><option value="embed">Embed copy</option></select></label></dialog>
+<div id="ghost" hidden></div><div id="recording" hidden class="glass">● Recording · release R to finish</div>
 <canvas id="stars"></canvas>
 <svg id="stage" xmlns="http://www.w3.org/2000/svg"><g id="world"></g><rect id="bounds" hidden/></svg>
 <textarea hidden id="editor" spellcheck="false" wrap="off" aria-label="Write a note"></textarea>
@@ -74,6 +87,7 @@
 </div>
 <button id="copy" data-icon="copy">Copy selection <small>Ctrl+C</small></button>
 <button id="paste" data-icon="clipboard-paste">Paste from clipboard <small>Ctrl+V</small></button>
+<button id="presentation" data-icon="presentation">Presentation <small>F5</small></button>
 <button id="export" data-icon="download">Export drawing as SVG</button>
 <button id="fullscreen" data-icon="expand"><span>Full screen</span><small>F11</small></button>
 <button id="focusMode" data-icon="maximize"><span>Show controls</span><small>Tab</small></button>
@@ -90,6 +104,7 @@
 <label>Smoothing<output id="smoothValue"></output></label>
 <input aria-label="Smoothing" type="range" min="0" max="100" id="smooth">
 <label>Keep width on screen<input type="checkbox" id="screenWidth"></label>
+<label>Table borders<input type="checkbox" id="gridLines"></label>
 <p id="widthHint"></p>
 <label>Keep text size on screen<input type="checkbox" id="screenText"></label>
 </section>
@@ -105,6 +120,11 @@
 </section>
 <section hidden id="guide" class="glass panel">
 <strong>Sketchbook shortcuts</strong>
+<p>Clean stroke under cursor <small>S</small></p><p>Find · Present <small>Ctrl+F · F5</small></p>
+<p>Record audio <small>Hold R</small></p><p>Move cell or note <small>Alt + drag</small></p>
+<p>Move row / column <small>Alt + drag left / top edge</small></p>
+<p>Open link <small>Ctrl + click</small></p><p>Bold · Italic <small>Ctrl+B / I</small></p>
+<p>Strike · Highlight <small>Ctrl+Shift+X / H</small></p>
 <p>New sketch · Library <small>Ctrl+N · Ctrl+O</small></p>
 <p>Write or edit a note <small>Double-click</small></p>
 <p>Brush · Text · Erase <small>B · T · E</small></p>

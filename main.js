@@ -1,4 +1,5 @@
 const {app, BrowserWindow, ipcMain, Menu, dialog, clipboard, ClipboardItem} = require('electron')
+require('electron').protocol.registerSchemesAsPrivileged([{scheme:'starling-file',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true,corsEnabled:true}}])
 const path = require('node:path')
 const fs = require('node:fs')
 
@@ -10,6 +11,7 @@ else {
     if (win?.isMinimized()) win.restore()
     win?.focus()
   })
+  require('./files')(app,()=>win)
   const library=require('./library')(app.getPath('userData'))
   ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()))
   const selectionType='web application/x-starling-selection-v1'

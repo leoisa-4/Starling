@@ -183,7 +183,7 @@ function curve(points,smooth) {
 }
 function draw(item,parent=world,base=origin) {
   const g=svg('g',{'data-id':item.id,transform:itemTransform(item,base)},parent)
-  if(item.image){
+  if(item.file){ drawFile(g,item,parent===world) } else if(item.image){
     svg('image',{href:item.image,width:item.w,height:item.h},g)
   } else if(item.text!==undefined) {
     drawText(g,item)
@@ -195,6 +195,7 @@ function draw(item,parent=world,base=origin) {
   return g
 }
 function render() {
+  releaseFiles()
   world.replaceChildren()
   state.items.forEach(item=>draw(item))
   selectionBox()
@@ -268,11 +269,9 @@ function drawText(g,item){
   cellsOf(item).forEach((row,r)=>row.forEach((value,c)=>{
     const {x,y,width,height,pad}=rect(r,c)
     const cell=svg('g',{'data-row':r,'data-col':c},g)
-    svg('rect',{x,y,width,height,fill:'transparent',stroke:item.cells?item.color:'none','stroke-opacity':.38},cell)
+    svg('rect',{x,y,width,height,fill:'transparent',stroke:item.cells&&showGrid()?item.color:'none','stroke-opacity':.38},cell)
     const text=svg('text',{'font-family':'Caveat, cursive','font-size':36,fill:item.color,style:'white-space:pre;pointer-events:none'},cell)
-    value.split('\n').forEach((line,i)=>{
-      svg('tspan',{x:x+pad,y:y+pad+35+i*46},text).textContent=line
-    })
+    paintLines(text,value,item.marks?.[r]?.[c],x+pad,y+pad,cell)
   }))
 }
 function changeTable(rows,delta){
@@ -288,7 +287,7 @@ function changeTable(rows,delta){
       else if(row.length>1) row.pop()
     }
   }
-  changeSelected(i=>({...i,cells:cells.length*cells[0].length===1?undefined:cells}))
+  changeSelected(i=>pack(i,cells.map((row,r)=>row.map((v,c)=>[v,i.marks?.[r]?.[c]||""]))))
 }
 $('addCol').onclick=()=>changeTable(false,1)
 $('delCol').onclick=()=>changeTable(false,-1)
@@ -300,9 +299,9 @@ function startText(x,y,item,r=0,c=0) {
   selected.clear()
   selectionBox()
   const note=item || {id:uid(),x,y,color:state.color,text:'',scale:textScale()}
-  writing={note,r,c}
+  writing={note,r,c,bits:note.marks?.[r]?.[c]||'',before:cellsOf(note)[r][c]}
   const el=world.querySelector('[data-id="'+note.id+'"] [data-row="'+r+'"][data-col="'+c+'"] text')
-  if(el) el.style.visibility='hidden'
+  if(el) for(const child of [...el.parentNode.children].slice(1))child.style.visibility='hidden'
   editor.hidden=false
   editor.value=cellsOf(note)[r][c]
   editor.style.color=note.color
@@ -318,28 +317,33 @@ function positionText() {
   Object.assign(editor.style,{left:x+'px',top:y+'px',transform:matrix.toString(),width:'20px',height:'46px'})
   editor.style.width=Math.max(note.cells?rect.width-20:150,editor.scrollWidth+15)+'px'
   editor.style.height=editor.scrollHeight+'px'
+  refreshFormat()
 }
 function finishText(cancel=false) {
   if(!writing) return
-  const {note,r,c}=writing
+  const {note,r,c,bits}=writing
   writing=null
+  refreshFormat()
   editor.hidden=true
   const text=editor.value.trimEnd()
   const items=state.items.slice(), idx=items.findIndex(i=>i.id===note.id)
   if(cancel) return render()
   if(idx>=0||text) selected=new Set(members(note.id))
-  if(text===cellsOf(note)[r][c]) return render()
+  const mark=bits.slice(0,text.length).replace(/0+$/,'')
+  if(text===cellsOf(note)[r][c]&&mark===(note.marks?.[r]?.[c]||'')) return render()
+  const marks=cellsOf(note).map((row,y)=>row.map((_,x)=>y===r&&x===c?mark:note.marks?.[y]?.[x]||''))
   if(note.cells){
     const cells=note.cells.map(row=>row.slice())
     cells[r][c]=text
-    items[idx]={...note,cells,text:cells[0][0]}
-  } else if(text) items[idx<0?items.length:idx]={...note,text}
+    items[idx]={...note,cells,marks,text:cells[0][0]}
+  } else if(text) items[idx<0?items.length:idx]={...note,text,marks}
   else {items.splice(idx,1);selected.clear()}
   replace(items)
 }
-editor.oninput=positionText
+editor.oninput=updateMarks
 editor.onblur=()=>finishText()
 editor.onkeydown=e=>{
+  if(formatKey(e)) return
   if(e.key==='Tab'&&writing.note.cells){
     e.preventDefault()
     const {note,r,c}=writing, cols=note.cells[0].length, count=cols*note.cells.length
@@ -442,6 +446,7 @@ stage.onpointerdown=e=>{
   if(writing) { finishText(); return }
   if(closePanels()) return
   const {clientX:x,clientY:y}=e
+  if(e.target.closest('.mediaBar,.timeline,.interact')||interact(e)) return
   if(e.button===0&&(e.ctrlKey||e.metaKey)){
     e.preventDefault()
     lastTap=null
@@ -455,7 +460,7 @@ stage.onpointerdown=e=>{
   const id=targetId(x,y)
   const tap=lastTap
   lastTap=null
-  if(active!=='hand' && active!=='erase' && (active==='text'||(tap && performance.now()-tap.time<420 && Math.hypot(x-tap.x,y-tap.y)<6))){
+  if(!e.altKey&&active!=='hand' && active!=='erase' && (active==='text'||(tap && performance.now()-tap.time<420 && Math.hypot(x-tap.x,y-tap.y)<6))){
     if(tap?.dot && state.items.at(-1)?.id===tap.dot){
       state.items=past.pop()
       render()
@@ -488,6 +493,7 @@ stage.onpointerdown=e=>{
     selectionBox()
     controls()
     g.move=!toggle
+    if(g.move&&selected.size===1) beginCell(g,e,id)
   } else {
     if(!e.shiftKey) selected.clear()
     g.marquee=true
@@ -536,6 +542,7 @@ function updateGesture(e,final=false) {
   if(!g||g.ptr!==e.pointerId) return
   const x=e.clientX,y=e.clientY, dx=x-g.x,dy=y-g.y
   if(Math.hypot(dx,dy)>3) g.moved=true
+  if(g.cell&&g.moved) return dragCell(g,e,final)
   if(g.active==='zoom'){
     // One octave per 100 CSS pixels. Sample the latest pen position once per frame.
     g.target=g.start*2**(-dy/100)
@@ -602,6 +609,7 @@ stage.onpointerup=e=>{
   dirty()
 }
 stage.onlostpointercapture=()=>{
+  clearDrop()
   if(!gesture) return
   if(gesture.active==='hand') endPan(gesture)
   state.items=gesture.initial
@@ -609,6 +617,7 @@ stage.onlostpointercapture=()=>{
   render()
 }
 stage.onwheel=e=>{
+  if(e.target.closest('.interact'))return
   e.preventDefault()
   zoom(cam.z*Math.exp(-clamp(e.deltaY,-200,200)*.002),e.clientX,e.clientY)
 }
@@ -760,7 +769,7 @@ $('more').onclick=e=>{
   const rect=$('radial').getBoundingClientRect()
   $('menu').onclick(e,rect.x,rect.y)
 }
-const ring=[$('color'),$('brush'),tools[2],tools[4],tools[3],tools[1],tools[0],$('fit'),$('undo'),$('redo')]
+const ring=[$('color'),$('brush'),tools[2],tools[4],tools[3],tools[1],tools[0],$('fit'),$('undo'),$('redo'),$('files')]
 ring.forEach((source,index)=>{
   const button=source.cloneNode(true)
   if(source.id) button.dataset.action=source.id
@@ -794,7 +803,7 @@ async function embedFont(output){
 $('export').onclick=async()=>{
   closePanels()
   const output=stage.cloneNode(true)
-  output.querySelectorAll('#bounds,.hit').forEach(el=>el.remove())
+  output.querySelectorAll('#bounds,.hit,foreignObject,.searchHit').forEach(el=>el.remove())
   output.firstElementChild.removeAttribute('transform')
   const b=drawingBounds()
   const size=Math.max(b.width,b.height)||500
@@ -807,9 +816,9 @@ $('export').onclick=async()=>{
   await window.book.export(state.name,new XMLSerializer().serializeToString(output))
 }
 window.onkeydown=e=>{
-  if($('library').open) return
+  if(document.querySelector('dialog[open]')) return
   if(e.key==='Escape' && e.target.matches('input')) { closePanels(); return }
-  if(e.target.matches('input,textarea') || gesture) return
+  if(e.target.matches('input,textarea,select') || gesture) return
   const key=e.key.toLowerCase(), ctrl=e.ctrlKey||e.metaKey
   if(ctrl){
     if(key==='z') e.shiftKey?redo():undo()
@@ -845,6 +854,7 @@ window.onresize=()=>{
   } else camera()
   closePanels()
 }
+initExtras()
 render()
 camera()
 document.fonts.load('36px Caveat').then(()=>{if(!gesture&&!writing) render()})

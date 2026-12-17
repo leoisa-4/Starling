@@ -30,3 +30,9 @@ Caveat is also embedded in exported SVGs containing text. The fonts remain under
 ## Source and build tools
 
 The source archives retain their own copyright and license statements, including Opus (`src/COPYING`) and NASM (`LICENSE`). The Starling build and test tools resvg-js (MPL 2.0), resedit (MIT) and Playwright Core (Apache 2.0) are development dependencies. The Windows application does not ship these npm packages.
+
+## File previews
+
+- PDF.js (Apache-2.0) is distributed with its license in `resources/app/node_modules/pdfjs-dist/LICENSE` and font and character map notices in the accompanying directories.
+- Three.js and the model loaders (MIT) are distributed with `resources/app/node_modules/three/LICENSE`.
+- Highlight.js (BSD-3-Clause) is distributed with `resources/app/node_modules/highlight.js/LICENSE`.

@@ -50,10 +50,15 @@ function include(file) {
   fs.mkdirSync(path.dirname(dst),{recursive:true})
   fs.copyFileSync(file,dst)
 }
-for(const file of ['LICENSE','app.js','style.css','package.json','index.html','main.js','books.js','clipboard.js','library.js','preload.js']) include(file)
+for(const file of ['LICENSE','media.js','extras.js','files.js','viewer.mjs','app.js','style.css','package.json','index.html','main.js','books.js','clipboard.js','library.js','preload.js']) include(file)
 for(const pkg of ['lucide-static','@fontsource/caveat','@fontsource-variable/inter']) include('node_modules/'+pkg+'/LICENSE')
 for(const [file] of fs.readFileSync('style.css','utf8').matchAll(/node_modules\/[^)]+\.woff2/g)) include(file)
-const icons=new Set(['sliders-horizontal'])
+for(const name of ['pdfjs-dist','three','highlight.js']){
+  const root='node_modules/'+name+'/'
+  const parts=name==='pdfjs-dist'?['build/pdf.mjs','build/pdf.worker.mjs','cmaps','standard_fonts','wasm']:name==='three'?['build/three.module.js','build/three.core.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/loaders/OBJLoader.js','examples/jsm/loaders/STLLoader.js','examples/jsm/utils/BufferGeometryUtils.js']:['lib','package.json']
+  for(const part of [...parts,'LICENSE']) fs.cpSync(root+part,path.join(app,root+part),{recursive:true})
+}
+const icons=new Set(['sliders-horizontal','camera','pause','bookmark-plus','file'])
 for(const [,name] of fs.readFileSync('index.html','utf8').matchAll(/data-icon="([^"]+)"/g)) icons.add(name)
 for(const name of icons) include('node_modules/lucide-static/icons/'+name+'.svg')
 require('./sources')(out)

@@ -52,9 +52,10 @@ function copySelection(){
 $('copy').onclick=copySelection
 
 function pasteObjects(objects){
-  const groups=new Map()
+  const groups=new Map(),ids=new Map(objects.map(o=>[o.id,uid()]))
   const copies=objects.map(i=>{
-    const item={...i,id:uid(),x:cam.x+i.x,y:cam.y+i.y}
+    const item={...i,id:ids.get(i.id),x:cam.x+i.x,y:cam.y+i.y}
+    if(i.cue&&ids.has(i.cue.id))item.cue={...i.cue,id:ids.get(i.cue.id)}
     if(i.group){
       if(!groups.has(i.group)) groups.set(i.group,uid())
       item.group=groups.get(i.group)
@@ -138,8 +139,10 @@ function pasteTableAtCaret(cells){
   checkArea(height,width)
   const grid=Array.from({length:height},(_,y)=>Array.from({length:width},(_,x)=>
     cells[y-r]?.[x-c]??old[y]?.[x]??''))
-  const item={...note,cells:grid,text:grid[0][0]}
+  const marks=grid.map((row,y)=>row.map((_,x)=>cells[y-r]?.[x-c]!==undefined?'':note.marks?.[y]?.[x]||''))
+  const item={...note,cells:grid,text:grid[0][0],marks}
   writing=null
+  refreshFormat()
   editor.hidden=true
   selected=new Set(members(item.id))
   const items=state.items.slice(),index=items.findIndex(i=>i.id===item.id)

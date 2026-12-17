@@ -19,6 +19,7 @@ function activate(result,stay=false){
     return
   }
   if(activeId!==result.id){
+    resetExtras()
     activeId=result.id
     state=result.sketch
     cam=state.camera
@@ -160,7 +161,7 @@ $('bookName').onkeydown=e=>{
   if(e.key==='Enter'){e.preventDefault();$('acceptBook').click()}
 }
 window.addEventListener('keydown',e=>{
-  if(promptBook.open) return
+  if(promptBook.open||$('deck').open||$('explorer').open) return
   if((e.ctrlKey||e.metaKey)&&['o','n'].includes(e.key.toLowerCase())){
     e.preventDefault()
     e.stopPropagation()
